@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>미디어 신호등 판정단</title>
+    <style>
+        /* 기본 스타일 리셋 및 세련된 폰트 적용 */
+        * {
+            box-spacing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+        }
+
+        body {
+            background-color: #f4f6f9;
+            color: #333;
+            padding: 50px 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 950px;
+            width: 100%;
+            background: #ffffff;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+        }
+
+        /* 헤더 디자인 */
+        header {
+            margin-bottom: 32px;
+            border-bottom: 2px solid #edf2f7;
+            padding-bottom: 16px;
+        }
+
+        h1 {
+            font-size: 26px;
+            font-weight: 700;
+            color: #1a202c;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* 테이블 스타일링 */
+        .evaluation-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+
+        .evaluation-table th {
+            background-color: #f8fafc;
+            color: #4a5568;
+            font-weight: 600;
+            font-size: 15px;
+            padding: 16px;
+            border-bottom: 2px solid #e2e8f0;
+            text-align: center;
+        }
+
+        .evaluation-table td {
+            padding: 20px 16px;
+            border-bottom: 1px solid #edf2f7;
+            vertical-align: middle;
+            text-align: center;
+        }
+
+        /* 컬럼 너비 비율 정의 */
+        .col-num { width: 8%; font-weight: 600; color: #a0aec0; }
+        .col-type { width: 32%; }
+        .col-light { width: 15%; }
+        .col-reason { width: 45%; }
+
+        /* 버튼 형태의 라디오 그룹 (수용/공유/생산) */
+        .radio-group {
+            display: flex;
+            gap: 6px;
+            justify-content: center;
+        }
+
+        .radio-group label {
+            flex: 1;
+            cursor: pointer;
+        }
+
+        .radio-group input[type="radio"] {
+            display: none;
+        }
+
+        .radio-group span {
+            display: block;
+            padding: 12px 0;
+            background-color: #f7fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 500;
+            color: #4a5568;
+            transition: all 0.2s ease;
+        }
+
+        .radio-group label:hover span {
+            background-color: #edf2f7;
+            color: #2d3748;
+        }
+
+        .radio-group input[type="radio"]:checked + span {
+            background-color: #3182ce;
+            border-color: #3182ce;
+            color: #ffffff;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(49, 130, 206, 0.2);
+        }
+
+        /* 입체감 있는 세로형 신호등 컴포넌트 */
+        .traffic-light {
+            background-color: #1a202c;
+            border-radius: 30px;
+            padding: 10px 8px;
+            display: inline-flex;
+            flex-direction: column;
+            gap: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1), inset 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .light-btn {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            border: none;
+            background-color: #2d3748;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .light-btn:hover {
+            filter: brightness(1.2);
+        }
+
+        /* 신호등 활성화(Active) 및 Glow 효과 */
+        .light-btn.red.active {
+            background-color: #e53e3e;
+            box-shadow: 0 0 14px #e53e3e, inset 0 2px 4px rgba(255,255,255,0.4);
+        }
+
+        .light-btn.yellow.active {
+            background-color: #ecc94b;
+            box-shadow: 0 0 14px #ecc94b, inset 0 2px 4px rgba(255,255,255,0.4);
+        }
+
+        .light-btn.green.active {
+            background-color: #38a169;
+            box-shadow: 0 0 14px #38a169, inset 0 2px 4px rgba(255,255,255,0.4);
+        }
+
+        /* 판정 이유 입력란 디자인 */
+        .reason-textarea {
+            width: 100%;
+            height: 72px;
+            padding: 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            resize: none;
+            font-size: 14px;
+            color: #2d3748;
+            background-color: #fafbfc;
+            transition: all 0.2s ease;
+        }
+
+        .reason-textarea:focus {
+            outline: none;
+            border-color: #3182ce;
+            background-color: #ffffff;
+            box-shadow: 0 0 0 3px rgba(49, 130, 206, 0.1);
+        }
+
+        .reason-textarea::placeholder {
+            color: #a0aec0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>🚥 2. 미디어 신호등 판정단</h1>
+    </header>
+    
+    <table class="evaluation-table">
+        <thead>
+            <tr>
+                <th class="col-num">번호</th>
+                <th class="col-type">미디어를 00할 때</th>
+                <th class="col-light">나의 판정</th>
+                <th class="col-reason">판정 이유</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td class="col-num">1</td>
+                <td class="col-type">
+                    <div class="radio-group">
+                        <label><input type="radio" name="media-type-1" value="수용"><span>수용</span></label>
+                        <label><input type="radio" name="media-type-1" value="공유"><span>공유</span></label>
+                        <label><input type="radio" name="media-type-1" value="생산"><span>생산</span></label>
+                    </div>
+                </td>
+                <td class="col-light">
+                    <div class="traffic-light">
+                        <button type="button" class="light-btn red" onclick="toggleLight(this)"></button>
+                        <button type="button" class="light-btn yellow" onclick="toggleLight(this)"></button>
+                        <button type="button" class="light-btn green" onclick="toggleLight(this)"></button>
+                    </div>
+                </td>
+                <td class="col-reason">
+                    <textarea class="reason-textarea" placeholder="판정 이유를 입력하세요."></textarea>
+                </td>
+            </tr>
+
+            <tr>
+                <td class="col-num">2</td>
+                <td class="col-type">
+                    <div class="radio-group">
+                        <label><input type="radio" name="media-type-2" value="수용"><span>수용</span></label>
+                        <label><input type="radio" name="media-type-2" value="공유"><span>공유</span></label>
+                        <label><input type="radio" name="media-type-2" value="생산"><span>생산</span></label>
+                    </div>
+                </td>
+                <td class="col-light">
+                    <div class="traffic-light">
+                        <button type="button" class="light-btn red" onclick="toggleLight(this)"></button>
+                        <button type="button" class="light-btn yellow" onclick="toggleLight(this)"></button>
+                        <button type="button" class="light-btn green" onclick="toggleLight(this)"></button>
+                    </div>
+                </td>
+                <td class="col-reason">
+                    <textarea class="reason-textarea" placeholder="판정 이유를 입력하세요."></textarea>
+                </td>
+            </tr>
+
+            <tr>
+                <td class="col-num">3</td>
+                <td class="col-type">
+                    <div class="radio-group">
+                        <label><input type="radio" name="media-type-3" value="수용"><span>수용</span></label>
+                        <label><input type="radio" name="media-type-3" value="공유"><span>공유</span></label>
+                        <label><input type="radio" name="media-type-3" value="생산"><span>생산</span></label>
+                    </div>
+                </td>
+                <td class="col-light">
+                    <div class="traffic-light">
+                        <button type="button" class="light-btn red" onclick="toggleLight(this)"></button>
+                        <button type="button" class="light-btn yellow" onclick="toggleLight(this)"></button>
+                        <button type="button" class="light-btn green" onclick="toggleLight(this)"></button>
+                    </div>
+                </td>
+                <td class="col-reason">
+                    <textarea class="reason-textarea" placeholder="판정 이유를 입력하세요."></textarea>
+                </td>
+            </tr>
+
+            <tr>
+                <td class="col-num">4</td>
+                <td class="col-type">
+                    <div class="radio-group">
+                        <label><input type="radio" name="media-type-4" value="수용"><span>수용</span></label>
+                        <label><input type="radio" name="media-type-4" value="공유"><span>공유</span></label>
+                        <label><input type="radio" name="media-type-4" value="생산"><span>생산</span></label>
+                    </div>
+                </td>
+                <td class="col-light">
+                    <div class="traffic-light">
+                        <button type="button" class="light-btn red" onclick="toggleLight(this)"></button>
+                        <button type="button" class="light-btn yellow" onclick="toggleLight(this)"></button>
+                        <button type="button" class="light-btn green" onclick="toggleLight(this)"></button>
+                    </div>
+                </td>
+                <td class="col-reason">
+                    <textarea class="reason-textarea" placeholder="판정 이유를 입력하세요."></textarea>
+                </td>
+            </tr>
+
+            <tr>
+                <td class="col-num">5</td>
+                <td class="col-type">
+                    <div class="radio-group">
+                        <label><input type="radio" name="media-type-5" value="수용"><span>수용</span></label>
+                        <label><input type="radio" name="media-type-5" value="공유"><span>공유</span></label>
+                        <label><input type="radio" name="media-type-5" value="생산"><span>생산</span></label>
+                    </div>
+                </td>
+                <td class="col-light">
+                    <div class="traffic-light">
+                        <button type="button" class="light-btn red" onclick="toggleLight(this)"></button>
+                        <button type="button" class="light-btn yellow" onclick="toggleLight(this)"></button>
+                        <button type="button" class="light-btn green" onclick="toggleLight(this)"></button>
+                    </div>
+                </td>
+                <td class="col-reason">
+                    <textarea class="reason-textarea" placeholder="판정 이유를 입력하세요."></textarea>
+                </td>
+            </tr>
+
+            <tr>
+                <td class="col-num">6</td>
+                <td class="col-type">
+                    <div class="radio-group">
+                        <label><input type="radio" name="media-type-6" value="수용"><span>수용</span></label>
+                        <label><input type="radio" name="media-type-6" value="공유"><span>공유</span></label>
+                        <label><input type="radio" name="media-type-6" value="생산"><span>생산</span></label>
+                    </div>
+                </td>
+                <td class="col-light">
+                    <div class="traffic-light">
+                        <button type="button" class="light-btn red" onclick="toggleLight(this)"></button>
+                        <button type="button" class="light-btn yellow" onclick="toggleLight(this)"></button>
+                        <button type="button" class="light-btn green" onclick="toggleLight(this)"></button>
+                    </div>
+                </td>
+                <td class="col-reason">
+                    <textarea class="reason-textarea" placeholder="판정 이유를 입력하세요."></textarea>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<script>
+    // 각 신호등 버튼이 독자적으로 On/Off 토글되도록 변경하여 중복 선택 허용
+    function toggleLight(button) {
+        button.classList.toggle('active');
+    }
+</script>
+</body>
+</html>
